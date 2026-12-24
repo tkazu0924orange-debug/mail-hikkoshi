@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 外部との通信をブラウザ側で禁止する設定。読み込んだメールの内容はこの端末から出ない -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>メール引っ越し帳｜ドコモメール→Gmail</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b57'/%3E%3Cpath d='M6 10h20v13H6z' fill='%23fff'/%3E%3Cpath d='M6 10l10 8 10-8' fill='none' stroke='%230b6b57' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#e9eeee; --paper:#fff; --sunk:#f3f6f6; --ink:#17252a; --sub:#53656b; --line:#c6d1d1; --rule:#8fa3a3;
+  --main:#0b6b57; --main-ink:#fff; --main-soft:#dcefe9;
+  --hi:#b3261e; --hi-soft:#fbe5e2; --mid:#8a5a00; --mid-soft:#fbeecb; --low:#53656b; --low-soft:#e6ebec;
+  --radius:6px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1719; --paper:#182427; --sunk:#111b1d; --ink:#e4eded; --sub:#9db0b3; --line:#304347; --rule:#5d7478;
+  --main:#4fc3a4; --main-ink:#06231c; --main-soft:#16392f;
+  --hi:#ff9d92; --hi-soft:#46211e; --mid:#f0c262; --mid-soft:#3d3115; --low:#a9b9bc; --low-soft:#27363a;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 0 max(14px,env(safe-area-inset-right))}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.45rem;line-height:1.3;letter-spacing:.02em}
+h2{font-size:1.15rem;line-height:1.4}
+h3{font-size:1rem}
+.sub{color:var(--sub);font-size:.86rem}
+a{color:var(--main)}
+button,input,select,textarea{font:inherit;color:inherit}
+input[type=text],input[type=search],select,textarea{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);font-size:16px}
+::placeholder{color:var(--sub);opacity:1}
+textarea{resize:vertical;line-height:1.5}
+label.f{display:block;font-size:.84rem;color:var(--sub)}
+label.f>input,label.f>select,label.f>textarea{margin-top:3px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.btn{min-height:44px;padding:8px 15px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);cursor:pointer;font-weight:600;font-size:.93rem;touch-action:manipulation}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--main);border-color:var(--main);color:var(--main-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.small{min-height:40px;padding:5px 11px;font-size:.84rem}
+.btn.quiet{border-color:transparent;background:none;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+.btn.danger{color:var(--hi)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1 1 180px;min-width:0}
+
+/* 届出用紙ふうのヘッダー */
+.slip{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);margin:16px 0 14px;overflow:hidden}
+.slip-top{padding:15px 16px 13px;border-bottom:1px solid var(--rule)}
+.slip-grid{display:grid;grid-template-columns:1fr 1fr}
+.cell{padding:9px 16px;min-width:0}
+.cell+.cell{border-left:1px solid var(--line)}
+.cell span{display:block;font-size:.76rem;color:var(--sub)}
+.cell b{font-size:.98rem;overflow-wrap:anywhere}
+.cell.old b{text-decoration:line-through;text-decoration-color:var(--hi);text-decoration-thickness:2px}
+.prog{grid-column:1/-1;border-top:1px solid var(--line);padding:12px 16px 14px}
+.prog-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.prog-h b{font-size:1.7rem;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:12px;border-radius:3px;background:var(--low-soft);overflow:hidden;margin-top:9px}
+.bar i{display:block;height:100%;width:0;background:var(--main);transition:width .35s}
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:17px 16px;margin-bottom:14px;scroll-margin-top:10px}
+.panel>header{display:flex;gap:11px;align-items:flex-start;margin-bottom:13px}
+.no{flex:none;width:30px;height:30px;border:2px solid var(--main);color:var(--main);border-radius:3px;display:grid;place-items:center;font-weight:700;line-height:1}
+.kw{display:flex;flex-wrap:wrap;gap:8px}
+.kw-group+.kw-group{margin-top:12px}
+.kw-group>p{margin-bottom:5px}
+.kw button.done{background:var(--main-soft);border-color:var(--main)}
+
+.two{display:grid;gap:18px}
+.src{min-width:0}
+.src h3{margin-bottom:3px}
+.src .sub{margin-bottom:9px}
+#paste{height:168px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;min-height:168px;border:2px dashed var(--rule);border-radius:var(--radius);background:var(--sunk);padding:14px;cursor:pointer}
+.drop.over{border-color:var(--main);background:var(--main-soft)}
+.drop:focus-within{outline:3px solid var(--main);outline-offset:2px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+#fileLog{list-style:none;margin:9px 0 0;padding:0;font-size:.84rem}
+#fileLog li{padding:5px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#fileLog .err{color:var(--hi)}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:7px;font-weight:600;font-size:.92rem;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";width:7px;height:7px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;flex:none}
+details[open]>summary::before{transform:rotate(45deg)}
+.box{border:1px solid var(--line);border-radius:var(--radius);padding:0 13px;margin-top:14px;background:var(--sunk)}
+.box[open]{padding-bottom:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.chip{display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:4px;font-size:.86rem;padding-left:9px;overflow-wrap:anywhere}
+.chip button{border:0;background:none;min-width:40px;min-height:40px;cursor:pointer;color:var(--sub);font-size:1.05rem}
+
+.cands{margin-top:18px;border-top:1px solid var(--rule);padding-top:14px}
+.list{list-style:none;margin:10px 0 0;padding:0}
+.cand{display:grid;grid-template-columns:44px minmax(0,1fr) auto;border-top:1px solid var(--line);align-items:start;padding:8px 0}
+.cand:last-child{border-bottom:1px solid var(--line)}
+.cand .ck{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.cand input,.ck-all input{width:22px;height:22px;accent-color:var(--main);margin:0}
+.cand.reg{opacity:.66}
+.cand .nm{font-weight:700;cursor:pointer;display:block;overflow-wrap:anywhere;padding-top:3px}
+.cand .dm,.addr{font-size:.84rem;color:var(--sub);overflow-wrap:anywhere}
+.cand .end{text-align:right;padding-left:8px;display:flex;flex-direction:column;align-items:flex-end}
+.cand .n{font-variant-numeric:tabular-nums;font-size:.9rem;padding-top:5px;white-space:nowrap}
+.cand details summary{min-height:34px;font-size:.82rem;font-weight:400;color:var(--sub)}
+.addr{margin:0;padding:0 0 4px;list-style:none}
+.tag{display:inline-block;font-size:.75rem;line-height:1.5;padding:1px 7px;border-radius:3px;background:var(--low-soft);color:var(--low);margin:3px 5px 0 0;font-weight:600}
+.tag.ok{background:var(--main-soft);color:var(--main)}
+.tag.warn{background:var(--hi-soft);color:var(--hi)}
+.sendbar{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom));background:var(--paper);padding:10px 0;display:flex;gap:8px;align-items:center;z-index:2}
+.sendbar .primary{flex:1}
+
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;margin:12px 0 10px}
+.tabs button{border:0;background:var(--paper);min-height:52px;padding:5px 2px;cursor:pointer;font-size:.82rem;line-height:1.35;border-left:1px solid var(--line)}
+.tabs button:first-child{border-left:0}
+.tabs b{display:block;font-size:1.02rem;font-variant-numeric:tabular-nums}
+.tabs button[aria-pressed=true]{background:var(--main);color:var(--main-ink)}
+.tabs button:focus-visible,.seg button:focus-visible{outline-offset:-3px}
+.item{position:relative;border:1px solid var(--line);border-left:5px solid var(--low);border-radius:var(--radius);padding:12px 13px 4px;margin-top:10px;display:grid;gap:10px;background:var(--paper)}
+.item.p-high{border-left-color:var(--hi)}.item.p-mid{border-left-color:#d39a1c}
+.item .nm{font-weight:700;font-size:1.04rem;overflow-wrap:anywhere;padding-right:76px;line-height:1.45}
+.item .dm{font-size:.84rem;color:var(--sub);overflow-wrap:anywhere;padding-right:76px}
+.stamp{position:absolute;top:7px;right:12px;width:52px;height:52px;border:2.5px solid var(--main);color:var(--main);border-radius:50%;display:grid;place-items:center;text-align:center;font-size:.68rem;font-weight:700;line-height:1.2;transform:rotate(-9deg);box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px currentColor;pointer-events:none}
+.stamp.left{border-color:var(--low);color:var(--low)}
+.ctl{display:grid;gap:8px}
+.ctl select.p-high{background:var(--hi-soft);color:var(--hi)}.ctl select.p-mid{background:var(--mid-soft);color:var(--mid)}.ctl select.p-low{background:var(--low-soft);color:var(--low)}
+.ctl select{font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden}
+.seg button{border:0;border-left:1px solid var(--line);background:var(--paper);min-height:44px;cursor:pointer;font-size:.88rem;touch-action:manipulation}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--main);color:var(--main-ink);font-weight:700}
+.seg button[data-v=todo][aria-pressed=true]{background:var(--low-soft);color:var(--ink)}
+.item details{border-top:1px solid var(--line)}
+.edit{display:grid;gap:10px;padding:4px 0 12px}
+.empty{padding:26px 14px;text-align:center;color:var(--sub);border:1px dashed var(--rule);border-radius:var(--radius);margin-top:10px}
+.manual{display:grid;gap:10px}
+.note{border-left:4px solid #d39a1c;background:var(--mid-soft);padding:9px 12px;font-size:.87rem;margin-top:13px;border-radius:0 4px 4px 0}
+
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:640px;margin:auto}
+nav a{display:grid;place-items:center;min-height:56px;text-decoration:none;color:var(--ink);font-size:.88rem;font-weight:600}
+nav a:focus-visible{outline-offset:-3px}
+#toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 8px 6px 15px;border-radius:var(--radius);display:flex;align-items:center;gap:8px;z-index:9;width:max-content;max-width:calc(100vw - 28px);font-size:.92rem;min-height:46px}
+#toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:40px;white-space:nowrap;cursor:pointer}
+#toast span{padding-right:8px}
+dialog{border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);max-width:420px;width:calc(100vw - 32px);padding:19px}
+dialog::backdrop{background:rgba(8,18,20,.55)}
+dialog .btn{width:100%;margin-top:9px}
+@media (min-width:760px){
+  body{padding-bottom:88px}
+  .panel{padding:22px 24px}
+  .slip-grid{grid-template-columns:1fr 1fr 1.6fr}
+  .prog{grid-column:auto;border-top:0;border-left:1px solid var(--line)}
+  .two{grid-template-columns:1fr 1fr;gap:26px}
+  .item{grid-template-columns:minmax(0,1fr) 400px;column-gap:18px}
+  .item .nm,.item .dm{padding-right:74px}
+  .stamp{right:426px}
+  .item details{grid-column:1/-1}
+  .edit{grid-template-columns:1fr 1fr}
+  .manual{grid-template-columns:1fr 1.3fr 1fr auto;align-items:end}
+  .tabs button{font-size:.88rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="slip">
+    <div class="slip-top">
+      <h1>メール引っ越し帳</h1>
+      <p class="sub">登録サイトのメールアドレスを、もれなく新しいアドレスへ。読み込んだ内容は外部に送信されません。</p>
+    </div>
+    <div class="slip-grid">
+      <div class="cell old"><span>旧アドレス</span><b>@docomo.ne.jp</b></div>
+      <div class="cell"><span>新アドレス</span><b>@gmail.com</b></div>
+      <div class="prog">
+        <div class="prog-h"><b id="pct">0%</b><span class="sub" id="pctText"></span></div>
+        <div class="bar" id="bar" role="progressbar" aria-label="移行の完了率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+  <section class="panel" id="search">
+    <header><span class="no">1</span><div><h2>検索キーワードをコピー</h2><p class="sub">タップでコピーして、メールアプリの検索欄に貼り付けてください。</p></div></header>
+    <div id="keywords"></div>
+  </section>
+
+  <section class="panel" id="extract">
+    <header><span class="no">2</span><div><h2>受信メールから送信元を抽出</h2><p class="sub">同じサイトは1件にまとめ、件数を数えます。何度でも追加で読み込めます。</p></div></header>
+    <div class="two">
+      <div class="src">
+        <h3><label for="paste">テキストを貼り付け</label></h3>
+        <p class="sub">検索結果の画面、メール本文、ヘッダー情報など、そのままで大丈夫です。</p>
+        <textarea id="paste" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="差出人: ○○ショップ &lt;info@example.co.jp&gt;&#10;件名: 会員登録ありがとうございます"></textarea>
+        <div class="row" style="margin-top:9px">
+          <button class="btn primary" id="doExtract">抽出する</button>
+          <button class="btn" id="doPaste" hidden>クリップボードから貼り付け</button>
+          <button class="btn quiet" id="clearPaste">入力を消す</button>
+        </div>
+      </div>
+      <div class="src">
+        <h3>ファイルを読み込み</h3>
+        <p class="sub">.mbox / .eml / .txt / .csv（複数まとめてOK）</p>
+        <label class="drop" id="drop">
+          <input type="file" id="file" multiple>
+          <b>ここにドラッグ＆ドロップ</b>
+          <span class="sub" style="margin:0">またはタップしてファイルを選択</span>
+          <span class="sub" style="margin:0">Thunderbirdの拡張子なしファイルも読めます</span>
+        </label>
+        <div class="bar" id="fileBar" hidden role="progressbar" aria-label="読み込みの進み具合"><i></i></div>
+        <ul id="fileLog" aria-live="polite"></ul>
+      </div>
+    </div>
+
+    <details class="box">
+      <summary><span>除外リスト（<span id="exCount">0</span>件）</span></summary>
+      <p class="sub">自分のアドレスなど、候補に出したくないものを登録します。<b>example.com</b> はそのドメインだけ、<b>*.example.com</b> はサブドメインも、<b>me@example.com</b> はそのアドレスだけを除外します。</p>
+      <div class="chips" id="exChips"></div>
+      <form class="row" id="exForm">
+        <input type="text" id="exInput" class="grow" style="width:auto" placeholder="例：me@example.com" aria-label="除外するアドレスまたはドメイン" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <button class="btn">除外に追加</button>
+        <button class="btn quiet" type="button" id="exReset">初期設定に戻す</button>
+      </form>
+    </details>
+
+    <div class="cands" id="cands" hidden>
+      <div class="row" style="justify-content:space-between">
+        <h3 id="candTitle" tabindex="-1"></h3>
+        <button class="btn quiet small" id="candClear">候補をすべて消す</button>
+      </div>
+      <p class="sub" id="candInfo"></p>
+      <div class="row" style="margin-top:8px">
+        <input type="search" id="candQ" class="grow" style="width:auto;flex-basis:240px" placeholder="候補をしぼり込み" aria-label="候補をしぼり込み">
+        <button class="btn small" id="candAll">すべて選択</button>
+        <button class="btn small" id="candNone">選択を解除</button>
+      </div>
+      <ul class="list" id="candList"></ul>
+      <button class="btn" id="candMore" style="width:100%;margin-top:10px" hidden></button>
+      <div class="sendbar"><button class="btn primary" id="candAdd">管理リストへ追加</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="manage">
+    <header><span class="no">3</span><div><h2>移行の管理リスト</h2><p class="sub">変更や退会がすんだら、ステータスを切り替えてください。自動で保存されます。</p></div></header>
+    <details class="box" style="margin-top:0">
+      <summary>サイトを手動で追加</summary>
+      <form class="manual" id="manual">
+        <label class="f">サイト名<input type="text" id="mName" autocomplete="off"></label>
+        <label class="f">ドメイン・URL・送信元アドレス（任意）<input type="text" id="mDomain" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="example.co.jp"></label>
+        <label class="f">優先度<select id="mPri"></select></label>
+        <button class="btn primary">追加する</button>
+      </form>
+    </details>
+    <div class="tabs" id="tabs" role="group" aria-label="ステータスで絞り込み"></div>
+    <div class="row">
+      <input type="search" id="q" class="grow" style="width:auto;flex-basis:240px" placeholder="サイト名・ドメイン・メモを検索" aria-label="管理リストを検索">
+      <select id="fPri" style="width:auto;min-width:0;flex:1 1 130px" aria-label="優先度で絞り込み"></select>
+      <select id="sort" style="width:auto;min-width:0;flex:1 1 130px" aria-label="並び順">
+        <option value="pri">優先度順</option><option value="count">メール件数順</option><option value="name">名前順</option><option value="new">追加が新しい順</option>
+      </select>
+    </div>
+    <div id="items"></div>
+    <button class="btn" id="itemMore" style="width:100%;margin-top:10px" hidden></button>
+    <p class="note">迷惑メールやなりすましの送信元が混ざることがあります。手続きはメール内のリンクではなく、公式アプリやブックマークから行ってください。</p>
+  </section>
+
+  <section class="panel" id="backup">
+    <header><span class="no">4</span><div><h2>バックアップ</h2><p class="sub">スマホとPCでリストを移すときにも使えます。</p></div></header>
+    <div class="row">
+      <button class="btn" id="expJson">JSONで書き出す</button>
+      <button class="btn" id="expCsv">CSVで書き出す</button>
+      <button class="btn" id="impBtn">JSON/CSVを読み込む</button>
+      <input type="file" id="impFile" hidden>
+    </div>
+    <p class="note">リストはこのブラウザの中だけに保存されます。iPhoneのSafariでは、しばらく開かないと自動で消えることがあるので、作業の区切りで書き出しておくと安心です。</p>
+    <button class="btn quiet danger" id="wipe" style="margin-top:8px;padding-left:0">管理リストをすべて削除</button>
+  </section>
+  </main>
+</div>
+
+<nav aria-label="ページ内の移動"><div><a href="#search">検索</a><a href="#extract">抽出</a><a href="#manage">リスト</a><a href="#backup">保存</a></div></nav>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"><h3 id="dlgT"></h3><p class="sub" id="dlgM" style="margin-top:6px"></p><div id="dlgB"></div></dialog>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+
+/* ========== 設定（キーワードやサービス辞書はここを書き換えればOK） ========== */
+var KEYWORDS=[
+  ['アドレス・登録',['docomo.ne.jp','会員登録','登録完了','認証','本人確認','アカウント','パスワード','ログイン']],
+  ['お金まわり',['請求','お支払い','ご利用明細','領収書','引き落とし','カード','口座']],
+  ['その他',['重要','注文','予約','更新','ポイント','配信停止','メルマガ']]
+];
+var DEFAULT_EX=['docomo.ne.jp','gmail.com','googlemail.com'];
+var PRI={high:'最優先：決済・銀行',mid:'重要：SNS・ログイン',low:'低：メルマガ・退会予定'};
+var ST={todo:'未対応',done:'変更済み',left:'退会済み'};
+// [表示名, 優先度, ドメイン(空白区切り・先頭が代表), 本文での呼び名(|区切り)]
+var SERVICES=[
+  ['PayPay','high','paypay.ne.jp paypay-corp.co.jp','PayPay'],['PayPay銀行','high','paypay-bank.co.jp','PayPay銀行'],['PayPayカード','high','paypay-card.co.jp','PayPayカード'],
+  ['楽天カード','high','rakuten-card.co.jp','楽天カード'],['楽天銀行','high','rakuten-bank.co.jp','楽天銀行'],['楽天証券','high','rakuten-sec.co.jp','楽天証券'],
+  ['三井住友カード','high','smbc-card.com vpass.ne.jp','三井住友カード|Vpass'],['三井住友銀行','high','smbc.co.jp','三井住友銀行'],['三菱UFJ','high','mufg.jp','三菱UFJ銀行|三菱UFJニコス|三菱UFJ'],
+  ['みずほ銀行','high','mizuhobank.co.jp','みずほ銀行'],['ゆうちょ銀行','high','jp-bank.japanpost.jp','ゆうちょ銀行|ゆうちょダイレクト'],['りそな銀行','high','resonabank.co.jp','りそな銀行'],
+  ['住信SBIネット銀行','high','netbk.co.jp','住信SBIネット銀行'],['SBI証券','high','sbisec.co.jp','SBI証券'],['松井証券','high','matsui.co.jp','松井証券'],['マネックス証券','high','monex.co.jp','マネックス証券'],
+  ['イオンカード','high','aeon.co.jp','イオンカード'],['イオン銀行','high','aeonbank.co.jp','イオン銀行'],['セブン銀行','high','sevenbank.co.jp','セブン銀行'],['ソニー銀行','high','sonybank.jp sonybank.net','ソニー銀行'],['auじぶん銀行','high','jibunbank.co.jp','auじぶん銀行|じぶん銀行'],
+  ['JCB','high','jcb.co.jp','JCB'],['セゾンカード','high','saisoncard.co.jp','セゾンカード|クレディセゾン'],['エポスカード','high','eposcard.co.jp','エポスカード'],['オリコ','high','orico.co.jp','オリコカード|オリコ'],['ビューカード','high','viewcard.co.jp','ビューカード'],
+  ['アメリカン・エキスプレス','high','americanexpress.com','アメリカン・エキスプレス|American Express'],['PayPal','high','paypal.com','PayPal'],['dカード','high','d-card.jp','dカード'],['dアカウント・ドコモ','high','id.smt.docomo.ne.jp docomo.ne.jp','dアカウント|d払い'],
+  ['au・KDDI','high','kddi.com auone.jp','au PAY|au ID'],['JR東日本','high','jreast.co.jp','モバイルSuica|JRE POINT'],['マネーフォワード','high','moneyforward.com','マネーフォワード'],['マイナポータル','high','myna.go.jp','マイナポータル'],['国税庁・e-Tax','high','nta.go.jp','e-Tax'],
+  ['Amazon','mid','amazon.co.jp amazon.com','Amazon.co.jp|Amazonプライム|Amazon'],['楽天','mid','rakuten.co.jp rakuten.com','楽天市場|楽天ID|楽天トラベル|楽天'],['Yahoo! JAPAN','mid','yahoo.co.jp','Yahoo! JAPAN|Yahoo!'],['Google','mid','google.com','Google'],['Apple','mid','apple.com itunes.com','Apple ID|Apple'],['Microsoft','mid','microsoft.com','Microsoft'],
+  ['LINE','mid','line.me linecorp.com','LINE'],['X（旧Twitter）','mid','x.com twitter.com','Twitter'],['Instagram','mid','instagram.com','Instagram'],['Facebook','mid','facebook.com facebookmail.com','Facebook'],['TikTok','mid','tiktok.com','TikTok'],['Discord','mid','discord.com discordapp.com','Discord'],['YouTube','mid','youtube.com','YouTube'],
+  ['Netflix','mid','netflix.com','Netflix'],['Spotify','mid','spotify.com','Spotify'],['U-NEXT','mid','unext.jp','U-NEXT'],['Hulu','mid','hulu.jp','Hulu'],['ABEMA','mid','abema.tv','ABEMA'],['DAZN','mid','dazn.com','DAZN'],['niconico','mid','nicovideo.jp','niconico|ニコニコ動画'],['pixiv','mid','pixiv.net','pixiv'],['DMM','mid','dmm.com','DMM'],
+  ['任天堂','mid','nintendo.com nintendo.co.jp nintendo.net','ニンテンドーアカウント|任天堂|Nintendo'],['PlayStation','mid','playstation.com playstationemail.com','PlayStation'],['Steam','mid','steampowered.com','Steam'],
+  ['Adobe','mid','adobe.com','Adobe'],['Dropbox','mid','dropbox.com dropboxmail.com','Dropbox'],['Zoom','mid','zoom.us','Zoom'],['GitHub','mid','github.com','GitHub'],['Canva','mid','canva.com','Canva'],['Duolingo','mid','duolingo.com','Duolingo'],
+  ['メルカリ','mid','mercari.com mercari.jp','メルカリ|メルペイ'],['ヨドバシカメラ','mid','yodobashi.com','ヨドバシ.com|ヨドバシカメラ'],['ビックカメラ','mid','biccamera.com','ビックカメラ'],['ZOZOTOWN','mid','zozo.jp','ZOZOTOWN'],['ユニクロ','mid','uniqlo.com','ユニクロ'],['Qoo10','mid','qoo10.jp','Qoo10'],['SHEIN','mid','shein.com','SHEIN'],['無印良品','mid','muji.com muji.net','無印良品'],
+  ['ヤマト運輸','mid','kuronekoyamato.co.jp','ヤマト運輸|クロネコメンバーズ'],['佐川急便','mid','sagawa-exp.co.jp','佐川急便'],['日本郵便','mid','post.japanpost.jp','日本郵便|ゆうびんID'],
+  ['食べログ','mid','tabelog.com','食べログ'],['ホットペッパー','mid','hotpepper.jp','ホットペッパー'],['じゃらん','mid','jalan.net','じゃらん'],['出前館','mid','demae-can.com','出前館'],['Uber','mid','uber.com','Uber Eats|Uber'],['クックパッド','mid','cookpad.com','クックパッド'],
+  ['ANA','mid','ana.co.jp','ANAマイレージクラブ|ANA'],['JAL','mid','jal.com jal.co.jp','JALマイレージバンク|JAL'],['えきねっと','mid','eki-net.com','えきねっと'],['スターバックス','mid','starbucks.co.jp','スターバックス'],
+  ['チケットぴあ','mid','pia.jp pia.co.jp','チケットぴあ'],['ローソンチケット','mid','l-tike.com','ローソンチケット|ローチケ'],['イープラス','mid','eplus.jp eplus.co.jp','イープラス'],['マイナビ','mid','mynavi.jp','マイナビ'],['リクナビ','mid','rikunabi.com','リクナビ'],['Indeed','mid','indeed.com','Indeed']
+].map(function(s){return{name:s[0],pri:s[1],domains:s[2].split(' '),aliases:s[3].split('|')}});
+
+// 個人が使うメールのドメイン。ここはサイト単位ではなくアドレス単位でまとめる
+var FREE=toSet('gmail.com googlemail.com docomo.ne.jp ezweb.ne.jp au.com softbank.ne.jp i.softbank.jp vodafone.ne.jp ymobile.ne.jp ymail.ne.jp yahoo.co.jp ymail.com yahoo.com outlook.jp outlook.com hotmail.com hotmail.co.jp live.jp live.com msn.com icloud.com me.com mac.com rakumail.jp uqmobile.jp proton.me protonmail.com aol.com nifty.com biglobe.ne.jp');
+// 本文URLによく出る、登録サイトとは関係ないホスト
+var NOISE=toSet('w3.org googleapis.com gstatic.com doubleclick.net googletagmanager.com google-analytics.com googlesyndication.com sendgrid.net amazonaws.com amazonses.com cloudfront.net awstrack.me list-manage.com mailchimp.com bit.ly t.co goo.gl lin.ee play.google.com apps.apple.com itunes.apple.com purl.org xmlsoap.org openxmlformats.org schema.org aka.ms');
+var SLD=toSet('co.jp ne.jp or.jp ac.jp ad.jp ed.jp go.jp gr.jp lg.jp co.uk org.uk ac.uk gov.uk com.au net.au org.au co.nz co.kr or.kr com.cn net.cn com.tw com.hk com.sg com.my co.th co.id com.br com.mx co.in com.tr com.vn com.ph');
+var SPLIT=toSet('japanpost.jp'); // サブドメインごとに別サービスのドメイン
+var BAD_TLD=toSet('png jpg jpeg gif webp svg bmp css js html htm php pdf zip txt csv local localhost internal invalid');
+
+function toSet(s){return new Set(s.split(' '))}
+
+/* ========== 文字コード・MIMEデコード ========== */
+function decoder(label,fatal){
+  label=String(label||'utf-8').toLowerCase().replace(/\*.*$/,'');
+  if(/^(cp932|ms932|x-sjis|windows-31j|sjis)/.test(label))label='shift_jis';
+  else if(/^(iso-2022-jp|cp5022)/.test(label))label='iso-2022-jp';
+  try{return new TextDecoder(label,{fatal:!!fatal})}catch(e){return new TextDecoder('utf-8',{fatal:!!fatal})}
+}
+function decodeBytes(u8){
+  if(u8[0]===0xFF&&u8[1]===0xFE)return decoder('utf-16le').decode(u8);
+  if(u8[0]===0xFE&&u8[1]===0xFF)return decoder('utf-16be').decode(u8);
+  for(var i=0,n=Math.min(u8.length-1,2e6);i<n;i++){
+    if(u8[i]===0x1B&&(u8[i+1]===0x24||u8[i+1]===0x28))return decoder('iso-2022-jp').decode(u8);
+  }
+  try{return decoder('utf-8',true).decode(u8)}catch(e){}
+  var best='',bs=-Infinity;
+  ['shift_jis','euc-jp'].forEach(function(l){
+    var t=decoder(l).decode(u8),s=t.slice(0,50000);
+    var score=(s.match(/[ぁ-んァ-ヶー]/g)||[]).length-(s.match(/[ｦ-ﾟ]/g)||[]).length*2-(s.match(/\uFFFD/g)||[]).length*5;
+    if(score>bs){bs=score;best=t}
+  });
+  return best;
+}
+// x-user-defined は 0x80以上を U+F780〜 に写すので、下位8bitで元のバイト列に戻せる
+var rawDec=new TextDecoder('x-user-defined');
+function rawToText(s){
+  if(!/[\u001B\uF780-\uF7FF]/.test(s))return s;
+  var u=new Uint8Array(s.length);
+  for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;
+  return decodeBytes(u);
+}
+function wordBytes(enc,body){
+  var out=[],i;
+  if(enc==='B'){
+    var b;try{b=atob(body.replace(/[^A-Za-z0-9+\/]/g,''))}catch(e){try{b=atob(body.replace(/[^A-Za-z0-9+\/]/g,'').slice(0,-1))}catch(e2){b=''}}
+    for(i=0;i<b.length;i++)out.push(b.charCodeAt(i));
+  }else{
+    for(i=0;i<body.length;i++){
+      if(body[i]==='_')out.push(32);
+      else if(body[i]==='='&&/^[0-9a-f]{2}$/i.test(body.substr(i+1,2))){out.push(parseInt(body.substr(i+1,2),16));i+=2}
+      else out.push(body.charCodeAt(i)&255);
+    }
+  }
+  return out;
+}
+function decodeMime(s){
+  if(s.indexOf('=?')<0)return s;
+  return s.replace(/=\?[^?\s]{1,40}\?[BbQq]\?[^?\r\n]*\?=(?:\s*=\?[^?\s]{1,40}\?[BbQq]\?[^?\r\n]*\?=)*/g,function(run){
+    var re=/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g,m,cs=null,buf=[],out='';
+    var flush=function(){if(buf.length)out+=decoder(cs).decode(new Uint8Array(buf));buf=[]};
+    while((m=re.exec(run))){
+      var c=m[1].toLowerCase();
+      if(c!==cs){flush();cs=c}
+      buf=buf.concat(wordBytes(m[2].toUpperCase(),m[3]));
+    }
+    flush();return out;
+  });
+}
+
+/* ========== ドメイン・名前の処理 ========== */
+function validHost(h){
+  h=String(h||'').toLowerCase().replace(/^\.+|\.+$/g,'');
+  if(h.length>253||!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/.test(h))return '';
+  return BAD_TLD.has(h.slice(h.lastIndexOf('.')+1))?'':h;
+}
+function siteDomain(h){
+  var p=h.split('.'),n=SLD.has(p.slice(-2).join('.'))?3:2,d=p.slice(-n).join('.');
+  if(SPLIT.has(d)&&p.length>n&&p[p.length-n-1]!=='www')d=p.slice(-n-1).join('.');
+  return d;
+}
+function under(h,set){
+  for(var p=h.split('.');p.length>1;p.shift())if(set.has(p.join('.')))return p.join('.');
+  return '';
+}
+var svcByDomain=new Map(),svcByAlias=new Map(),allAliases=[];
+SERVICES.forEach(function(s){
+  s.domains.forEach(function(d){svcByDomain.set(d,s)});
+  s.aliases.forEach(function(a){svcByAlias.set(a.toLowerCase(),s);allAliases.push(a)});
+});
+allAliases.sort(function(a,b){return b.length-a.length});
+var aliasSrc=allAliases.map(function(a){
+  var e=a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return /[A-Za-z0-9]$/.test(a)?e+'(?![A-Za-z0-9])':e;
+}).join('|');
+function findServices(text,ci){
+  var re=new RegExp('(^|[^A-Za-z0-9])('+aliasSrc+')',ci?'gi':'g'),m,out=new Set();
+  while((m=re.exec(text)))out.add(svcByAlias.get(m[2].toLowerCase()));
+  return out;
+}
+function svcOfHost(h){return svcByDomain.get(under(h,svcByDomain))||null}
+
+var NAME_STOP=/^(?:(?:e-?)?mail|mailto|email address|id|メール(?:アドレス)?|アドレス|連絡先|(?:お)?問い?合わ?せ(?:先|窓口)?|登録(?:情報|アドレス|メールアドレス)?|宛先|to|cc|bcc|from|差出人|送信元|送信者|返信先|件名|ログインid|ユーザーid|詳細|昨日|今日|受信トレイ|検索結果)$/i;
+var FROM_LABEL=/^[\s>*]*(?:(?:from|sender)\s*[:：]|(?:差出人|送信元|送信者|発信元|配信元)(?:名|アドレス|メールアドレス)?(?:\s*[:：]|\s+|$))\s*/i;
+function cleanName(s,bare){
+  s=String(s||'').replace(FROM_LABEL,'').replace(/mailto:/gi,'').replace(/[\s<＜(（\[［]+$/,'');
+  var q=s.match(/["“]([^"“”]{1,60})["”]\s*$/);
+  if(q)s=q[1];
+  else{
+    s=s.split(/[\t|｜]|\s{2,}/).filter(function(x){return x.trim()}).pop()||'';
+    s=s.replace(/^.*[。;；]/,'').replace(/^.{0,14}[:：]\s*/,'');
+  }
+  s=s.replace(/\\(.)/g,'$1').replace(/[\u0000-\u001F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g,'').replace(/^[\s>*・●■◆,、\-–—"'「『<＜(（]+|[\s,、"'」』:：>＞]+$/g,'').replace(/\s+/g,' ');
+  if(!s||s.length>(bare?26:60)||/@/.test(s)||NAME_STOP.test(s))return '';
+  if(!/[A-Za-z\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/.test(s))return '';
+  if(/^[\d\s\/年月日時分:：.,()（）月火水木金土日午前後AMP-]+$/.test(s))return '';
+  if(bare&&/(?:は|を|に|へ|で|が|と|の|から|まで|より|ください|です|ます)$/.test(s))return '';
+  return s;
+}
+
+/* ========== 抽出データ（アドレス・ホスト・名前だけの3種） ========== */
+var K_LIST='mail-hikkoshi:list:v1',K_EX='mail-hikkoshi:exclude:v1',K_FOUND='mail-hikkoshi:found:v1';
+var found={addrs:new Map(),hosts:new Map(),names:new Map(),seen:new Set()};
+function bump(map,key,name,strong,n){
+  var e=map.get(key);
+  if(!e)map.set(key,e={c:0,names:new Map(),strong:false});
+  e.c+=n||1;if(strong)e.strong=true;
+  if(name)e.names.set(name,(e.names.get(name)||0)+1);
+}
+var EMAIL=/([A-Za-z0-9._%+\-]{1,64})@([A-Za-z0-9.\-]{3,253})/g;
+function normAddr(local,host){
+  host=validHost(host);
+  local=local.replace(/^[.\-%+]+/,'').toLowerCase();
+  return host&&local?local+'@'+host:'';
+}
+// メールヘッダーの From: を1通ぶん解析
+function addFromHeader(value){
+  value=rawToText(value);
+  var text=value.replace(/\s+/g,' ').trim(),m,ang=text.match(/<\s*([^<>\s]+)@([^<>\s]+)\s*>/),addr='',name='';
+  if(ang){addr=normAddr(ang[1].replace(/^"|"$/g,''),ang[2]);name=cleanName(decodeMime(text.slice(0,ang.index)).replace(/^\s*"|"\s*$/g,''))}
+  if(!addr){
+    var t=decodeMime(text);EMAIL.lastIndex=0;m=EMAIL.exec(t);
+    if(m){addr=normAddr(m[1],m[2]);var c=t.slice(m.index+m[0].length).match(/^\s*\(([^()]+)\)/);name=c?cleanName(c[1]):''}
+  }
+  if(!addr)return false;
+  bump(found.addrs,addr,name,true);return true;
+}
+function headerValue(block,name){
+  var m=block.match(new RegExp('(?:^|\\n)'+name+'[ \\t]*:([^\\r\\n]*(?:\\r?\\n[ \\t]+[^\\r\\n]*)*)','i'));
+  return m?m[1].replace(/\r?\n[ \t]+/g,' '):'';
+}
+function addMessage(block){
+  return ['From','Sender','Reply-To'].some(function(h){var v=headerValue(block,h);return v&&addFromHeader(v)});
+}
+
+/* ---------- 自由テキスト ---------- */
+var SKIP_HEAD=/^[\s>*]*(?:(?:to|cc|bcc|reply-to|delivered-to|received|return-path|message-id|references|in-reply-to|dkim-signature|domainkey-signature|authentication-results|received-spf|errors-to|feedback-id|mime-version|(?:x|arc|list|content)-[\w-]+)\s*[:：]|(?:宛先|宛て?|あて先|返信先)\s*[:：])/i;
+var BRACKET_NG=/重要|お知らせ|案内|確認|限定|無料|配信|緊急|至急|完了|登録|認証|請求|支払|予告|本日|明日|今|円|％|%|OFF|オフ|セール|クーポン|ポイント|キャンペーン|プレゼント|開催|開始|終了|締切|残り|先着|特別|おすすめ|オススメ|メルマガ|ニュース|自動|返信|注意|必見|速報|新着|新商品|予約|注文|発送|件名|公式|広告|PR|第|号|様|[!！?？\d０-９]/i;
+function extractText(text){
+  text=decodeMime(text).replace(/＠/g,'@').replace(/＜/g,'<').replace(/＞/g,'>').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').replace(/\u00A0/g,' ');
+  var lines=text.split(/\r\n|\n|\r/),skipping=false,prev='',label=0;
+  var mails=[],hosts=[],names=[],svcs=[];
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i];
+    if(!line.trim()){skipping=false;continue}
+    if(SKIP_HEAD.test(line)){skipping=true;prev='';continue}
+    if(skipping&&/^[ \t]/.test(line))continue;
+    skipping=false;
+    var isFrom=FROM_LABEL.test(line),site=new Set();
+    // 「差出人」だけの行のあと、名前→アドレスと改行で続く表示に対応
+    if(isFrom)label=3;else if(label)label--;
+    // URLを先に取り除く（URL中の@やパラメータをアドレスと誤認しないため）
+    line=line.replace(/(?:https?:\/\/|www\.)[^\s<>"'「」【】（）、。\u3040-\u30FF\u4E00-\u9FFF]+/gi,function(u){
+      try{var h=validHost(new URL(/^www/i.test(u)?'https://'+u:u).hostname);if(h&&!under(h,NOISE))hosts.push(h.replace(/^www\./,''))}catch(e){}
+      return ' ';
+    });
+    var m,last=0,hit=false,rest='';
+    EMAIL.lastIndex=0;
+    while((m=EMAIL.exec(line))){
+      var addr=normAddr(m[1],m[2]),before=line.slice(last,m.index),ang=/[<(（\[［]\s*(?:mailto:)?$/i.test(before);
+      rest+=before+' ';last=EMAIL.lastIndex;
+      if(!addr)continue;
+      hit=true;
+      var nm=cleanName(before.replace(/^[^<]*>/,''),!ang&&!isFrom);
+      if(!nm){var pc=line.slice(last).match(/^\s*[(（]([^()（）]{1,40})[)）]/);if(pc)nm=cleanName(pc[1])}
+      if(!nm&&prev&&/^[\s<>()\[\]:：*・]*$/.test(before.replace(FROM_LABEL,'').replace(/mailto:/i,'')))nm=cleanName(prev,true);
+      mails.push([addr,nm,isFrom||label>0||(ang&&!!nm)]);
+    }
+    if(hit)label=0;
+    rest+=line.slice(last);
+    if(!hit&&isFrom){
+      var next='';for(var j=i+1;j<Math.min(i+3,lines.length)&&!next;j++)next=lines[j].trim();
+      var only=cleanName(rest);
+      if(only&&!/@/.test(next)&&!findServices(only).size)names.push([only,true]);
+    }
+    rest.replace(/(^|[^A-Za-z0-9@._\-\/])((?:[A-Za-z0-9-]{1,63}\.){1,5}(?:jp|com|net|org|info|biz|io|tv|me|shop|app|dev))(?![A-Za-z0-9_.\-@])/gi,function(_,p,h){
+      h=validHost(h);if(h&&!under(h,NOISE)){hosts.push(h.replace(/^www\./,''));site.add(svcOfHost(h))}return _;
+    });
+    findServices(rest).forEach(function(s){if(!site.has(s))svcs.push(s)});
+    rest.replace(/【\s*([^【】]{2,20}?)\s*】/g,function(_,b){
+      if(!BRACKET_NG.test(b)&&!findServices(b).size&&!validHost(b)){var n=cleanName(b);if(n)names.push([n,false])}return _;
+    });
+    prev=hit?'':line;
+  }
+  var anyFrom=mails.some(function(x){return x[2]}),none=!mails.length;
+  mails.forEach(function(x){bump(found.addrs,x[0],x[1],anyFrom?x[2]:true)});
+  hosts.forEach(function(h){bump(found.hosts,h,'',none)});
+  svcs.forEach(function(s){bump(found.hosts,s.domains[0],'',none)});
+  names.forEach(function(x){bump(found.names,x[0],'',x[1])});
+  return mails.length+hosts.length+svcs.length+names.length;
+}
+
+/* ---------- CSV ---------- */
+function parseCsv(t){
+  t=t.replace(/^\uFEFF/,'');
+  var head=t.slice(0,(t.indexOf('\n')+1||t.length)),sep=(head.match(/\t/g)||[]).length>(head.match(/,/g)||[]).length?'\t':',';
+  var rows=[],row=[],cell='',q=false;
+  for(var i=0;i<t.length;i++){
+    var c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"'&&cell==='')q=true;
+    else if(c===sep){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cell);cell='';if(row.some(function(x){return x!==''}))rows.push(row);row=[]}
+    else cell+=c;
+  }
+  row.push(cell);if(row.some(function(x){return x!==''}))rows.push(row);
+  return rows;
+}
+function extractCsv(text){
+  var rows=parseCsv(text),H=(rows[0]||[]).map(function(x){return x.trim()});
+  var pick=function(re,ng){return H.map(function(h,i){return re.test(h)&&!(ng&&ng.test(h))?i:-1}).filter(function(i){return i>=0})};
+  var ng=/宛先|^to\b|^cc|^bcc|受信者|種類|type|日|date|password|パスワード|username|ユーザー/i;
+  var from=pick(/^(?:from|sender|差出人|送信元|送信者|発信元)/i,ng),mail=from.length?[]:pick(/mail|メール|アドレス|address/i,ng),url=pick(/url|website|ドメイン|domain/i,ng),name=pick(/^(?:name|title|サイト名|サービス|名前|名称)/i,ng);
+  if(!from.length&&!mail.length&&!url.length)return extractText(text)?rows.length:0;
+  var n=0;
+  rows.slice(1).forEach(function(r){
+    var get=function(ix){return ix.map(function(i){return decodeMime(r[i]||'')}).filter(Boolean)};
+    var cells=get(from).concat(get(mail)),label='',m,hit=false,seen=new Set();
+    get(from).concat(get(name)).some(function(c){label=/@/.test(c)||validHost(c)?'':cleanName(c);return label});
+    cells.forEach(function(c){
+      EMAIL.lastIndex=0;
+      while((m=EMAIL.exec(c))){
+        var a=normAddr(m[1],m[2]);
+        if(a&&!seen.has(a)){seen.add(a);bump(found.addrs,a,cleanName(c.slice(0,m.index))||label,true);hit=true}
+      }
+    });
+    if(!hit)get(url).some(function(c){var h=hostFromInput(c);if(h){bump(found.hosts,h,label,true);hit=true}return h});
+    if(!hit&&label&&from.length){bump(found.names,label,'',true);hit=true}
+    if(hit)n++;
+  });
+  return n;
+}
+function hostFromInput(s){
+  s=String(s||'').trim();
+  var at=s.match(/^[^\/\s]+@([^\s>]+)/);if(at)return validHost(at[1]);
+  try{return validHost(new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s)?s:'https://'+s).hostname).replace(/^www\./,'')}catch(e){return ''}
+}
+
+/* ---------- mbox（大きくても少しずつ読む） ---------- */
+async function readMbox(file,onProg){
+  var CH=4*1024*1024,buf='',pos=0,count=0,inHead=true;
+  var isSep=function(line,blank){return /\d{1,2}:\d{2}/.test(line)&&/(?:19|20)\d{2}/.test(line)||(blank&&/^From (?:-\s*)?$/.test(line))};
+  while(pos<file.size||buf){
+    var eof=pos>=file.size;
+    if(!eof){buf+=rawDec.decode(await file.slice(pos,pos+CH).arrayBuffer());pos=Math.min(file.size,pos+CH);onProg(pos/file.size);eof=pos>=file.size}
+    var p=0;
+    for(;;){
+      if(inHead){
+        var rest=p?buf.slice(p,p+1048576):buf.slice(0,1048576),e=rest.search(/\r?\n\r?\n/);
+        if(e<0&&!eof&&buf.length-p<1048576)break;
+        if(addMessage(e<0?rest:rest.slice(0,e+1)))count++;
+        p+=e<0?rest.length:e;inHead=false;
+      }else{
+        var i=buf.indexOf('\nFrom ',p);
+        if(i<0){p=eof?buf.length:Math.max(p,buf.length-12);break}
+        var nl=buf.indexOf('\n',i+1);
+        if(nl<0&&!eof&&buf.length-i<2000){p=Math.max(p,i-3);break}
+        var line=buf.slice(i+1,nl<0?buf.length:nl).replace(/\r$/,''),b=buf[i-1]==='\r'?i-2:i-1;
+        if(nl>=0&&isSep(line,buf[b]==='\n')){p=nl+1;inHead=true}else p=i+5;
+      }
+    }
+    buf=buf.slice(p);
+    if(eof)break;
+  }
+  return count;
+}
+async function readFile(file,onProg){
+  if(!file.size)throw new Error('ファイルが空です');
+  var head=rawDec.decode(await file.slice(0,4096).arrayBuffer()),ext=(file.name.match(/\.([^.]+)$/)||[])[1]||'';
+  ext=ext.toLowerCase();
+  if(/^PK\x03\x04/.test(head)||ext==='zip')throw new Error('zipは展開してから読み込んでください');
+  if(/^\uF7D0\uF7CF\x11\uF7E0/.test(head)||ext==='msg')throw new Error('.msg形式には対応していません');
+  if(/^%PDF|^\uF789PNG|^\uF7FF\uF7D8/.test(head))throw new Error('対応していない形式です');
+  var wide=/^(?:\uF7FF\uF7FE|\uF7FE\uF7FF)/.test(head);
+  if(!wide&&/\x00/.test(head))throw new Error('対応していない形式です');
+  if(ext!=='csv'&&/^\s*From .*\r?\n/.test(head)&&(ext==='mbox'||/^\s*From .*\r?\n[!-9;-~]+:/.test(head)))return (await readMbox(file,onProg)).toLocaleString()+'通';
+  if(ext==='mbox'||ext==='eml'||(!/^(txt|csv|tsv)$/.test(ext)&&/^[!-9;-~]+:/.test(head)&&/\n(?:from|received|message-id):/i.test('\n'+head))){
+    var h=rawDec.decode(await file.slice(0,1048576).arrayBuffer()).replace(/^\uF7EF\uF7BB\uF7BF/,'').replace(/^\s+/,''),e=h.search(/\r?\n\r?\n/);
+    if(addMessage(e<0?h:h.slice(0,e+1)))return '1通';
+  }
+  if(file.size>150*1024*1024)throw new Error('テキスト・CSVは150MBまでです');
+  var text=decodeBytes(new Uint8Array(await file.arrayBuffer()));
+  if(ext==='csv'||ext==='tsv'){var n=extractCsv(text);if(!n)throw new Error('送信元が見つかりませんでした');return n.toLocaleString()+'行'}
+  if(!extractText(text))throw new Error('送信元が見つかりませんでした');
+  return 'テキスト';
+}
+
+/* ========== 保存 ========== */
+var items=[],excludes=[],warned=false;
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){if(!warned){warned=true;toast('この端末に保存できませんでした。書き出しで控えを残してください')}return false}}
+function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function saveItems(){put(K_LIST,items)}
+function saveFound(){
+  var f=function(m){return Array.from(m,function(e){return[e[0],e[1].c,Array.from(e[1].names),e[1].strong?1:0]})};
+  put(K_FOUND,{a:f(found.addrs),h:f(found.hosts),n:f(found.names),s:Array.from(found.seen)});
+}
+function loadFound(){
+  var d=get(K_FOUND);if(!d||!Array.isArray(d.a))return;
+  var g=function(a){return new Map((a||[]).map(function(x){return[x[0],{c:x[1],names:new Map(x[2]),strong:!!x[3]}]}))};
+  try{found={addrs:g(d.a),hosts:g(d.h),names:g(d.n),seen:new Set(d.s||[])}}catch(e){}
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function str(v,n){return (typeof v==='string'||typeof v==='number'?String(v):'').trim().slice(0,n)}
+function isoOr(v,d){var t=Date.parse(v);return isNaN(t)?d:new Date(t).toISOString()}
+function toItem(r){
+  if(!r||typeof r!=='object')return null;
+  var emails=(Array.isArray(r.emails)?r.emails:[]).map(function(e){return str(e,320).toLowerCase()}).filter(function(e){return /^[^\s@]+@[^\s@]+$/.test(e)});
+  var it={id:str(r.id,40)||uid(),name:str(r.name,120),domain:str(r.domain,253).toLowerCase(),emails:Array.from(new Set(emails)),priority:PRI.hasOwnProperty(r.priority)?r.priority:'mid',status:ST.hasOwnProperty(r.status)?r.status:'todo',memo:str(r.memo,2000),count:Math.max(0,Math.floor(Number(r.count)||0)),createdAt:isoOr(r.createdAt,new Date().toISOString()),updatedAt:isoOr(r.updatedAt,new Date(0).toISOString())};
+  if(!it.name)it.name=it.domain||it.emails[0]||'';
+  return it.name?it:null;
+}
+function loadAll(){
+  items=(get(K_LIST)||[]).map?(get(K_LIST)||[]).map(toItem).filter(Boolean):[];
+  var ex=get(K_EX);excludes=Array.isArray(ex)?ex.map(function(x){return str(x,253)}).filter(Boolean):DEFAULT_EX.slice();
+  loadFound();
+}
+function keyOf(x){
+  var e=x.emails&&x.emails[0];
+  if(e&&FREE.has(e.split('@')[1]))return 'a:'+e;
+  return x.domain?'d:'+x.domain:e?'a:'+e:'n:'+x.name;
+}
+
+/* ========== 候補づくり ========== */
+function excludedBy(addr,host,name){
+  return excludes.some(function(x){
+    if(x.slice(0,2)==='*.')return !!host&&(host===x.slice(2)||host.endsWith(x.slice(1)));
+    if(x.indexOf('@')>0)return addr===x;
+    if(x[0]==='@')return host===x.slice(1);
+    return host?host===x:!!name&&name.toLowerCase()===x;
+  });
+}
+function guessPri(name,domain,emails,svc){
+  if(svc)return svc.pri;
+  if(/銀行|信用金庫|カード|証券|保険|ペイ|決済|年金|税|共済|ローン/.test(name)||/bank|card|pay(?:ment)?(?:[.\-]|$)|credit|securit|insurance|\.go\.jp$/i.test(domain))return 'high';
+  if(emails.length&&emails.every(function(e){return /^(?:.*[._\-])?(?:news|newsletter|magazine|mag|mailmag|merumaga|melmaga|promo|promotion|campaign|marketing)/.test(e.split('@')[0])}))return 'low';
+  return 'mid';
+}
+function buildCandidates(){
+  var g=new Map(),hidden=0;
+  var grab=function(key,domain){var x=g.get(key);if(!x)g.set(key,x={key:key,domain:domain,emails:[],names:new Map(),count:0,mention:0,strong:false,src:''});return x};
+  var addNames=function(x,m){m.forEach(function(c,n){x.names.set(n,(x.names.get(n)||0)+c)})};
+  found.addrs.forEach(function(v,a){
+    var h=a.split('@')[1];if(excludedBy(a,h)){hidden++;return}
+    var free=FREE.has(h),x=grab(free?'a:'+a:'d:'+siteDomain(h),free?h:siteDomain(h));
+    x.emails.push([a,v.c]);x.count+=v.c;x.free=free;x.strong=x.strong||(v.strong&&!free);x.src='mail';addNames(x,v.names);
+  });
+  found.hosts.forEach(function(v,h){
+    if(excludedBy('',h)){hidden++;return}
+    var x=grab('d:'+siteDomain(h),siteDomain(h));x.mention+=v.c;x.strong=x.strong||v.strong;addNames(x,v.names);if(!x.src)x.src='url';
+  });
+  var out=[];
+  g.forEach(function(x){
+    var svc=x.free?null:svcOfHost(x.domain),top='',n=0;
+    x.names.forEach(function(c,k){if(c>n){n=c;top=k}});
+    x.name=svc?svc.name:top||(x.free?x.emails[0][0]:x.domain);
+    // 有名サービスを名乗っているのにドメインが違うものは印をつける
+    if(!svc)x.names.forEach(function(_,k){if(!x.warn){var f=findServices(k,true);if(f.size)x.warn=Array.from(f)[0].name}});
+    if(x.warn)x.strong=false;
+    x.emails.sort(function(a,b){return b[1]-a[1]});
+    if(!x.count)x.count=x.mention;
+    x.priority=guessPri(x.name,x.domain,x.emails.map(function(e){return e[0]}),svc);
+    out.push(x);
+  });
+  var used=new Set(out.map(function(x){return x.name}));
+  found.names.forEach(function(v,n){
+    if(used.has(n))return;
+    if(excludedBy('','',n)){hidden++;return}
+    out.push({key:'n:'+n,name:n,domain:'',emails:[],count:v.c,strong:v.strong,src:'name',priority:guessPri(n,'',[],null)});
+  });
+  var have=new Set(items.map(keyOf));
+  out.forEach(function(x){x.reg=have.has(x.key)});
+  out.sort(function(a,b){return a.reg-b.reg||b.strong-a.strong||b.count-a.count||a.name.localeCompare(b.name,'ja')});
+  return{list:out,hidden:hidden};
+}
+
+/* ========== 画面 ========== */
+function h(tag,props){
+  var e=document.createElement(tag);
+  Object.keys(props||{}).forEach(function(k){
+    var v=props[k];if(v==null||v===false)return;
+    if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else if(k==='value'||k==='checked')e[k]=v;else e.setAttribute(k,v===true?'':v);
+  });
+  for(var i=2;i<arguments.length;i++)if(arguments[i])e.append(arguments[i]);
+  return e;
+}
+var toastT;
+function toast(msg,label,fn){
+  var t=$('toast');clearTimeout(toastT);t.replaceChildren(h('span',{text:msg}));
+  if(fn)t.append(h('button',{text:label,onclick:function(){t.hidden=true;fn()}}));
+  t.hidden=false;toastT=setTimeout(function(){t.hidden=true},fn?7000:3200);
+}
+function ask(title,msg,opts){
+  return new Promise(function(res){
+    var d=$('dlg'),val=null;$('dlgT').textContent=title;$('dlgM').textContent=msg;
+    $('dlgB').replaceChildren.apply($('dlgB'),opts.concat([['やめる',null,'']]).map(function(o){return h('button',{class:'btn '+(o[2]||''),text:o[0],onclick:function(){val=o[1];d.close()}})}));
+    d.onclose=function(){res(val)};d.showModal();
+  });
+}
+async function copy(text){
+  try{await navigator.clipboard.writeText(text);return true}catch(e){}
+  var t=h('textarea',{value:text,readonly:true,style:'position:fixed;top:0;opacity:0'});document.body.append(t);t.focus();t.select();t.setSelectionRange(0,text.length);
+  var ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();return ok;
+}
+function priOptions(sel){return Object.keys(PRI).map(function(k){var o=h('option',{value:k,text:PRI[k]});o.selected=k===sel;return o})}
+
+// 1. キーワード
+KEYWORDS.forEach(function(g){
+  var box=h('div',{class:'kw'});
+  g[1].forEach(function(w){
+    box.append(h('button',{class:'btn',text:w,onclick:async function(ev){
+      var b=ev.currentTarget;
+      if(await copy(w)){b.classList.add('done');toast('「'+w+'」をコピーしました')}else toast('コピーできませんでした。長押しで選択してください');
+    }}));
+  });
+  $('keywords').append(h('div',{class:'kw-group'},h('p',{class:'sub',text:g[0]}),box));
+});
+
+// 2. 抽出候補
+var picks=new Map(),cur={list:[],hidden:0},candLimit=100;
+function picked(x){return picks.has(x.key)?picks.get(x.key):x.strong&&!x.reg}
+function shownCands(){
+  var q=$('candQ').value.trim().toLowerCase();
+  return q?cur.list.filter(function(x){return (x.name+' '+x.domain+' '+x.emails.map(function(e){return e[0]}).join(' ')).toLowerCase().indexOf(q)>=0}):cur.list;
+}
+function renderCands(){
+  cur=buildCandidates();
+  $('cands').hidden=!(found.addrs.size||found.hosts.size||found.names.size);
+  $('candTitle').textContent='見つかった送信元 '+cur.list.length.toLocaleString()+'件';
+  $('candInfo').textContent=(cur.hidden?'除外リストで'+cur.hidden.toLocaleString()+'件を非表示にしています。':'')+'差出人として確認できたものに、最初からチェックが入ります。';
+  drawCands();
+}
+function drawCands(){
+  var list=shownCands(),frag=document.createDocumentFragment();
+  list.slice(0,candLimit).forEach(function(x,i){
+    var id='c'+i,mid=h('div',{style:'min-width:0'},h('label',{class:'nm',for:id,text:x.name}));
+    if(x.domain&&x.name!==x.domain&&!x.free)mid.append(h('div',{class:'dm',text:x.domain}));
+    if(x.reg)mid.append(h('span',{class:'tag ok',text:'リスト登録済み'}));
+    if(x.warn)mid.append(h('span',{class:'tag warn',text:'「'+x.warn+'」の公式ドメインか要確認'}));
+    if(x.free)mid.append(h('span',{class:'tag',text:'個人のアドレスかも'}));
+    if(x.src==='url')mid.append(h('span',{class:'tag',text:'本文・URLから推定'}));
+    if(x.src==='name')mid.append(h('span',{class:'tag',text:'名前のみ'}));
+    if(x.emails.length===1&&x.emails[0][0]!==x.name)mid.append(h('div',{class:'dm',text:x.emails[0][0]}));
+    if(x.emails.length>1){
+      var ul=h('ul',{class:'addr'});x.emails.slice(0,50).forEach(function(e){ul.append(h('li',{text:e[0]+'（'+e[1].toLocaleString()+'件）'}))});
+      if(x.emails.length>50)ul.append(h('li',{text:'ほか'+(x.emails.length-50)+'アドレス'}));
+      mid.append(h('details',{},h('summary',{text:x.emails.length+'個のアドレス'}),ul));
+    }
+    frag.append(h('li',{class:'cand'+(x.reg?' reg':'')},
+      h('label',{class:'ck',for:id},h('input',{type:'checkbox',id:id,checked:picked(x),onchange:function(ev){picks.set(x.key,ev.target.checked);candButton()}})),
+      mid,
+      h('div',{class:'end'},h('span',{class:'n',text:x.count.toLocaleString()+'件'}),
+        h('button',{class:'btn quiet small',text:'除外','aria-label':x.name+'を除外',onclick:function(){
+          var rule=x.src==='name'?x.name.toLowerCase():x.free?x.emails[0][0]:'*.'+x.domain,before=excludes.slice();
+          setEx(excludes.concat(rule));toast('「'+x.name+'」を除外しました','元に戻す',function(){setEx(before)});
+        }}))));
+  });
+  if(!list.length)frag.append(h('li',{class:'empty',text:cur.list.length?'しぼり込みに合う候補がありません。':'候補がありません。除外リストの設定も確認してください。'}));
+  $('candList').replaceChildren(frag);
+  $('candMore').hidden=list.length<=candLimit;$('candMore').textContent='さらに表示（残り'+(list.length-candLimit).toLocaleString()+'件）';
+  candButton();
+}
+function candButton(){
+  var n=cur.list.filter(picked).length;
+  $('candAdd').textContent=n?n.toLocaleString()+'件を管理リストへ追加':'候補を選んでください';$('candAdd').disabled=!n;
+}
+function setAll(v){shownCands().forEach(function(x){picks.set(x.key,v)});drawCands()}
+$('candAll').onclick=function(){setAll(true)};$('candNone').onclick=function(){setAll(false)};
+$('candMore').onclick=function(){candLimit+=200;drawCands()};
+$('candQ').oninput=function(){candLimit=100;drawCands()};
+$('candClear').onclick=function(){
+  var old=found,op=picks;found={addrs:new Map(),hosts:new Map(),names:new Map(),seen:new Set()};picks=new Map();$('fileLog').replaceChildren();saveFound();renderCands();
+  toast('候補を消しました','元に戻す',function(){found=old;picks=op;saveFound();renderCands()});
+};
+$('candAdd').onclick=function(){
+  var by=new Map(items.map(function(i){return[keyOf(i),i]})),add=0,upd=0,now=new Date().toISOString(),before=JSON.stringify(items);
+  cur.list.filter(picked).forEach(function(x){
+    var em=x.emails.map(function(e){return e[0]}),old=by.get(x.key);
+    if(old){old.emails=Array.from(new Set(old.emails.concat(em)));old.count=Math.max(old.count,x.count);old.updatedAt=now;upd++}
+    else{var it=toItem({name:x.name,domain:x.domain,emails:em,priority:x.priority,status:'todo',count:x.count,createdAt:now,updatedAt:now});if(it){items.push(it);add++}}
+  });
+  picks=new Map();saveItems();renderItems();renderCands();
+  toast((add?add+'件を追加しました':'')+(add&&upd?'、':'')+(upd?upd+'件は登録済みのため情報だけ更新しました':''),'元に戻す',function(){items=JSON.parse(before);saveItems();renderItems();renderCands()});
+};
+function hash(s){for(var a=5381,b=52711,i=0;i<s.length;i++){var c=s.charCodeAt(i);a=(a*33^c)>>>0;b=(b*31+c)>>>0}return s.length+'-'+a.toString(36)+b.toString(36)}
+function showCands(){candLimit=100;$('candQ').value='';renderCands();$('candTitle').focus({preventScroll:true});$('cands').scrollIntoView({block:'start'})}
+$('doExtract').onclick=function(){
+  var t=$('paste').value;
+  if(!t.trim()){toast('テキストを貼り付けてください');$('paste').focus();return}
+  var k='t:'+hash(t.trim());
+  if(found.seen.has(k)){toast('このテキストは抽出済みです');return}
+  if(!extractText(t)){toast('アドレスやURL、サイト名が見つかりませんでした');return}
+  found.seen.add(k);saveFound();showCands();toast('抽出しました');
+};
+$('clearPaste').onclick=function(){$('paste').value='';$('paste').focus()};
+if(navigator.clipboard&&navigator.clipboard.readText){
+  $('doPaste').hidden=false;
+  $('doPaste').onclick=async function(){try{$('paste').value=await navigator.clipboard.readText()}catch(e){toast('貼り付けが許可されませんでした。入力欄を長押しして貼り付けてください')}};
+}
+var busy=false;
+async function handleFiles(files){
+  files=Array.from(files);if(!files.length)return;
+  if(busy){toast('読み込み中です。終わるまでお待ちください');return}
+  busy=true;var bar=$('fileBar'),ok=0,errs=0,log=$('fileLog');bar.hidden=false;log.replaceChildren();
+  try{
+    for(var i=0;i<files.length;i++){
+      var f=files[i],k='f:'+[f.name,f.size,f.lastModified].join('|'),msg='',err=false;
+      var prog=function(r){bar.firstElementChild.style.width=((i+r)/files.length*100)+'%'};
+      prog(0);
+      if(found.seen.has(k)){msg='読み込み済みのためスキップ'}
+      else try{msg=await readFile(f,prog)+'を解析しました';found.seen.add(k);ok++}
+      catch(e){err=true;errs++;msg=e&&e.name==='Error'?e.message:'読み込めませんでした'}
+      if(files.length<=20||err)log.append(h('li',{class:err?'err':'',text:f.name+'：'+msg}));
+      if(i%20===19)await new Promise(function(r){setTimeout(r)});
+    }
+    if(files.length>20)log.prepend(h('li',{text:files.length.toLocaleString()+'ファイル中 '+ok.toLocaleString()+'ファイルを解析しました'}));
+  }finally{busy=false;bar.hidden=true}
+  if(ok){saveFound();showCands()}
+  toast(ok?'読み込みが終わりました':errs?'読み込めるファイルがありませんでした':'読み込み済みのファイルです');
+}
+$('file').onchange=function(e){var f=Array.from(e.target.files);e.target.value='';handleFiles(f)};
+var drop=$('drop');
+['dragenter','dragover'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add('over')})});
+['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(){drop.classList.remove('over')})});
+// 枠の外に落としてもページが切り替わらないようにする
+['dragover','drop'].forEach(function(n){window.addEventListener(n,function(e){if(e.dataTransfer&&Array.from(e.dataTransfer.types).indexOf('Files')>=0)e.preventDefault()})});
+// フォルダ（macOSメールの .mbox など）も中身をたどる
+async function walk(entry,out){
+  if(entry.isFile){if(entry.name[0]!=='.'&&entry.name!=='table_of_contents')out.push(await new Promise(function(a,b){entry.file(a,b)}))}
+  else{var r=entry.createReader(),b;do{b=await new Promise(function(a,c){r.readEntries(a,c)});for(var i=0;i<b.length;i++)await walk(b[i],out)}while(b.length)}
+}
+drop.addEventListener('drop',async function(e){
+  e.preventDefault();var files=Array.from(e.dataTransfer.files);
+  var ent=Array.from(e.dataTransfer.items||[]).map(function(i){return i.webkitGetAsEntry&&i.webkitGetAsEntry()}).filter(Boolean);
+  if(ent.some(function(x){return x.isDirectory})){files=[];try{for(var i=0;i<ent.length;i++)await walk(ent[i],files)}catch(x){toast('フォルダを読み込めませんでした');return}}
+  handleFiles(files);
+});
+
+// 除外リスト
+function setEx(list){excludes=Array.from(new Set(list));put(K_EX,excludes);renderEx();renderCands()}
+function renderEx(){
+  $('exCount').textContent=excludes.length;
+  $('exChips').replaceChildren.apply($('exChips'),excludes.map(function(x){return h('span',{class:'chip'},x,h('button',{type:'button',text:'×','aria-label':x+'を除外リストから外す',onclick:function(){setEx(excludes.filter(function(y){return y!==x}))}}))}));
+}
+$('exForm').onsubmit=function(e){
+  e.preventDefault();var v=$('exInput').value.replace(/＠/g,'@').toLowerCase().split(/[\s,、]+/).filter(Boolean);
+  if(!v.length)return;setEx(excludes.concat(v));$('exInput').value='';
+};
+$('exReset').onclick=function(){var b=excludes.slice();setEx(DEFAULT_EX);toast('初期設定に戻しました','元に戻す',function(){setEx(b)})};
+
+// 3. 管理リスト
+var fStatus='all',itemLimit=60,open=new Set();
+$('mPri').append.apply($('mPri'),priOptions('mid'));
+$('fPri').append.apply($('fPri'),[h('option',{value:'',text:'すべての優先度'})].concat(priOptions()));$('fPri').value='';
+function touch(it){it.updatedAt=new Date().toISOString();saveItems()}
+function renderItems(){
+  var c={all:items.length,todo:0,done:0,left:0};items.forEach(function(i){c[i.status]++});
+  var fin=c.done+c.left,pct=items.length?Math.floor(fin/items.length*100):0;
+  $('pct').textContent=pct+'%';$('pctText').textContent=items.length?items.length.toLocaleString()+'件中 '+fin.toLocaleString()+'件が完了':'まだ登録がありません';
+  $('bar').setAttribute('aria-valuenow',pct);$('bar').firstElementChild.style.width=pct+'%';
+  var act=document.activeElement&&document.activeElement.getAttribute('data-f');
+  $('tabs').replaceChildren.apply($('tabs'),['all','todo','done','left'].map(function(k){
+    return h('button',{'aria-pressed':String(fStatus===k),'data-f':'tab:'+k,onclick:function(){fStatus=k;itemLimit=60;renderItems()}},h('b',{text:c[k].toLocaleString()}),k==='all'?'すべて':ST[k]);
+  }));
+  var q=$('q').value.trim().toLowerCase(),p=$('fPri').value,s=$('sort').value,rank={high:0,mid:1,low:2};
+  var list=items.filter(function(i){return(fStatus==='all'||i.status===fStatus)&&(!p||i.priority===p)&&(!q||(i.name+' '+i.domain+' '+i.emails.join(' ')+' '+i.memo).toLowerCase().indexOf(q)>=0)});
+  list.sort(function(a,b){
+    var n=a.name.localeCompare(b.name,'ja');
+    if(s==='name')return n;if(s==='count')return b.count-a.count||n;if(s==='new')return b.createdAt.localeCompare(a.createdAt)||n;
+    return rank[a.priority]-rank[b.priority]||b.count-a.count||n;
+  });
+  var frag=document.createDocumentFragment();
+  list.slice(0,itemLimit).forEach(function(i){frag.append(card(i))});
+  if(!list.length)frag.append(h('p',{class:'empty',text:items.length?'条件に合うサイトはありません。':'まだサイトがありません。上の抽出機能か「サイトを手動で追加」から登録できます。'}));
+  $('items').replaceChildren(frag);
+  $('itemMore').hidden=list.length<=itemLimit;$('itemMore').textContent='さらに表示（残り'+(list.length-itemLimit).toLocaleString()+'件）';
+  if(act){var el=Array.from(document.querySelectorAll('[data-f]')).find(function(x){return x.getAttribute('data-f')===act});if(el)el.focus({preventScroll:true})}
+}
+function card(it){
+  var sel=h('select',{class:'p-'+it.priority,'aria-label':it.name+'の優先度','data-f':'p:'+it.id,onchange:function(e){it.priority=e.target.value;touch(it);renderItems()}});sel.append.apply(sel,priOptions(it.priority));
+  var seg=h('div',{class:'seg',role:'group','aria-label':it.name+'のステータス'});
+  Object.keys(ST).forEach(function(k){seg.append(h('button',{text:ST[k],'data-v':k,'data-f':k+':'+it.id,'aria-pressed':String(it.status===k),onclick:function(){
+    if(it.status===k)return;var b=it.status;it.status=k;touch(it);renderItems();
+    toast('「'+it.name+'」を'+ST[k]+'にしました','元に戻す',function(){it.status=b;touch(it);renderItems()});
+  }}))});
+  var field=function(label,el){return h('label',{class:'f'},label,el)};
+  var det=h('details',{ontoggle:function(e){e.target.open?open.add(it.id):open.delete(it.id)}},h('summary',{text:it.memo?'詳細・編集（メモあり）':'詳細・編集'}),
+    h('div',{class:'edit'},
+      field('サイト名',h('input',{type:'text',value:it.name,onchange:function(e){var v=str(e.target.value,120);if(!v){e.target.value=it.name;return}it.name=v;touch(it);renderItems()}})),
+      field('ドメイン',h('input',{type:'text',value:it.domain,autocapitalize:'off',spellcheck:'false',onchange:function(e){var v=e.target.value.trim(),d=hostFromInput(v);if(v&&!d){toast('ドメインの形が正しくありません');e.target.value=it.domain;return}it.domain=d;touch(it);renderItems();renderCands()}})),
+      field('メモ',h('textarea',{rows:3,value:it.memo,placeholder:'ログインID、手続きの状況など（パスワードは書かないでください）',onchange:function(e){it.memo=str(e.target.value,2000);touch(it);renderItems()}})),
+      h('div',{},h('span',{class:'sub',text:'送信元アドレス'+(it.count?'（メール'+it.count.toLocaleString()+'件）':'')}),(function(){var u=h('ul',{class:'addr'});(it.emails.length?it.emails:['登録なし']).slice(0,50).forEach(function(e){u.append(h('li',{text:e}))});return u})()),
+      h('div',{class:'row'},
+        h('a',{href:'https://www.google.com/search?q='+encodeURIComponent(it.name+' 登録メールアドレス 変更'),target:'_blank',rel:'noopener noreferrer',text:'変更方法をGoogleで検索'}),
+        h('button',{class:'btn quiet small danger',text:'リストから削除',onclick:function(){
+          var ix=items.indexOf(it);items.splice(ix,1);saveItems();renderItems();renderCands();
+          toast('「'+it.name+'」を削除しました','元に戻す',function(){items.splice(ix,0,it);saveItems();renderItems();renderCands()});
+        }}))));
+  if(open.has(it.id))det.open=true;
+  return h('article',{class:'item p-'+it.priority},
+    h('div',{style:'min-width:0'},h('div',{class:'nm',text:it.name}),h('div',{class:'dm',text:[it.domain!==it.name?it.domain:'',it.count?it.count.toLocaleString()+'件のメール':''].filter(Boolean).join('　')})),
+    it.status!=='todo'&&h('div',{class:'stamp '+it.status,'aria-hidden':'true'},h('span',{},it.status==='done'?'変更':'退会',h('br'),'済')),
+    h('div',{class:'ctl'},seg,sel),det);
+}
+$('q').oninput=$('fPri').onchange=$('sort').onchange=function(){itemLimit=60;renderItems()};
+$('itemMore').onclick=function(){itemLimit+=120;renderItems()};
+$('manual').onsubmit=function(e){
+  e.preventDefault();
+  var raw=$('mDomain').value.trim().replace(/＠/g,'@'),host=raw?hostFromInput(raw):'',name=$('mName').value.trim();
+  if(raw&&!host){toast('ドメインの形が正しくありません');$('mDomain').focus();return}
+  if(!name&&!host){toast('サイト名かドメインを入力してください');$('mName').focus();return}
+  var em=/^[^\s@\/]+@[^\s@\/]+$/.test(raw)?[raw.toLowerCase()]:[],free=em.length&&FREE.has(host),dom=host?(free?host:siteDomain(host)):'',svc=host&&!free?svcOfHost(host):null;
+  var now=new Date().toISOString(),it=toItem({name:name||(svc?svc.name:free?em[0]:dom),domain:dom,emails:em,priority:$('mPri').value,createdAt:now,updatedAt:now});
+  var dup=items.find(function(i){return keyOf(i)===keyOf(it)});
+  if(dup){toast('「'+dup.name+'」として登録済みです');return}
+  items.push(it);saveItems();e.target.reset();$('mPri').value='mid';
+  fStatus='all';$('q').value='';$('fPri').value='';renderItems();renderCands();toast('「'+it.name+'」を追加しました');
+};
+
+// 4. バックアップ
+function download(name,type,data){
+  var u=URL.createObjectURL(new Blob([data],{type:type})),a=h('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},30000);
+}
+function stamp(){var d=new Date(),z=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())}
+$('expJson').onclick=function(){
+  if(!items.length){toast('書き出すサイトがありません');return}
+  download('mail-hikkoshi-'+stamp()+'.json','application/json',JSON.stringify({app:'mail-hikkoshi',version:1,exportedAt:new Date().toISOString(),excludes:excludes,items:items},null,2));toast(items.length+'件を書き出しました');
+};
+var COLS=['サイト名','ドメイン','メールアドレス','優先度','ステータス','メール件数','メモ','追加日時','更新日時'];
+// 表計算ソフトで数式として実行されないよう、=+-@ で始まる値には ' を付ける（読み込み時に外す）
+function csvCell(v){v=String(v);if(/^'*[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
+$('expCsv').onclick=function(){
+  if(!items.length){toast('書き出すサイトがありません');return}
+  var rows=[COLS].concat(items.map(function(i){return[i.name,i.domain,i.emails.join(' '),PRI[i.priority],ST[i.status],i.count,i.memo,i.createdAt,i.updatedAt]}));
+  download('mail-hikkoshi-'+stamp()+'.csv','text/csv','\uFEFF'+rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n')+'\r\n');toast(items.length+'件を書き出しました');
+};
+function labelKey(map,v,d){v=String(v||'').trim();return Object.keys(map).find(function(k){return v===k||v===map[k]||(v&&map[k].split('：')[0]===v.split(/[：:]/)[0])})||d}
+function parseBackup(text){
+  text=text.replace(/^\uFEFF/,'');
+  if(/^\s*[\[{]/.test(text)){
+    var d=JSON.parse(text),a=Array.isArray(d)?d:d.items;if(!Array.isArray(a))throw 0;
+    return{items:a.map(toItem).filter(Boolean),excludes:Array.isArray(d.excludes)?d.excludes.map(function(x){return str(x,253).toLowerCase()}).filter(Boolean):null};
+  }
+  var rows=parseCsv(text),H=rows[0].map(function(x){return x.trim()}),ix=COLS.map(function(c){return H.indexOf(c)});
+  if(ix[0]<0)throw 0;
+  return{excludes:null,items:rows.slice(1).map(function(r){
+    var g=function(n){return ix[n]<0?'':(r[ix[n]]||'').replace(/^'(?='*[=+\-@\t\r])/,'')};
+    return toItem({name:g(0),domain:g(1),emails:g(2).split(/[\s,;]+/),priority:labelKey(PRI,g(3),'mid'),status:labelKey(ST,g(4),'todo'),count:g(5),memo:g(6),createdAt:g(7),updatedAt:g(8)});
+  }).filter(Boolean)};
+}
+$('impBtn').onclick=function(){$('impFile').click()};
+$('impFile').onchange=async function(e){
+  var f=e.target.files[0];e.target.value='';if(!f)return;
+  var d;try{d=parseBackup(decodeBytes(new Uint8Array(await f.arrayBuffer())));if(!d.items.length)throw 0}
+  catch(x){toast('このツールで書き出したJSON/CSVを選んでください');return}
+  var mode='replace';
+  if(items.length)mode=await ask(d.items.length+'件を読み込みます','今のリスト（'+items.length+'件）をどうしますか？ 同じサイトは、更新日時が新しいほうの内容を残します。',[['今のリストに合わせる','merge','primary'],['今のリストと入れ替える','replace','danger']]);
+  if(!mode)return;
+  var before=JSON.stringify(items),exB=excludes.slice();
+  var by=new Map(),ids=new Set();
+  if(mode==='replace')items=[];
+  items.forEach(function(i){by.set(keyOf(i),i);ids.add(i.id)});
+  d.items.forEach(function(n){
+    var o=by.get(keyOf(n));
+    if(o&&mode==='merge'){
+      o.emails=Array.from(new Set(o.emails.concat(n.emails)));o.count=Math.max(o.count,n.count);
+      if(n.updatedAt>o.updatedAt){o.name=n.name;o.priority=n.priority;o.status=n.status;o.memo=n.memo;o.updatedAt=n.updatedAt}
+    }else{if(ids.has(n.id))n.id=uid();ids.add(n.id);items.push(n);by.set(keyOf(n),n)}
+  });
+  if(d.excludes)setEx(mode==='replace'?d.excludes:excludes.concat(d.excludes));
+  saveItems();renderItems();renderCands();
+  toast(d.items.length+'件を読み込みました','元に戻す',function(){items=JSON.parse(before);saveItems();setEx(exB);renderItems()});
+};
+$('wipe').onclick=async function(){
+  if(!items.length){toast('削除するサイトがありません');return}
+  if(await ask('管理リストをすべて削除しますか？',items.length+'件のサイトと進捗が消えます。先に書き出しておくと元に戻せます。',[['すべて削除する',true,'danger']])){
+    var b=items;items=[];saveItems();renderItems();renderCands();toast('すべて削除しました','元に戻す',function(){items=b;saveItems();renderItems();renderCands()});
+  }
+};
+// 別タブでの変更を反映
+window.addEventListener('storage',function(e){if(e.key===K_LIST||e.key===K_EX||e.key===K_FOUND||e.key===null){loadAll();renderEx();renderItems();renderCands()}});
+
+loadAll();renderEx();renderItems();renderCands();
+})();
+</script>
+</body>
+</html>
