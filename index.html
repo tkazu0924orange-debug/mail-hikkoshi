@@ -125,6 +125,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 .item.p-high{border-left-color:var(--hi)}.item.p-mid{border-left-color:#d39a1c}
 .item .nm{font-weight:700;font-size:1.04rem;overflow-wrap:anywhere;padding-right:76px;line-height:1.45}
 .item .dm{font-size:.84rem;color:var(--sub);overflow-wrap:anywhere;padding-right:76px}
+.cp{margin-top:7px}
 .stamp{position:absolute;top:7px;right:12px;width:52px;height:52px;border:2.5px solid var(--main);color:var(--main);border-radius:50%;display:grid;place-items:center;text-align:center;font-size:.68rem;font-weight:700;line-height:1.2;transform:rotate(-9deg);box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px currentColor;pointer-events:none}
 .stamp.left{border-color:var(--low);color:var(--low)}
 .ctl{display:grid;gap:8px}
@@ -921,6 +922,26 @@ function renderItems(){
   $('itemMore').hidden=list.length<=itemLimit;$('itemMore').textContent='さらに表示（残り'+(list.length-itemLimit).toLocaleString()+'件）';
   if(act){var el=Array.from(document.querySelectorAll('[data-f]')).find(function(x){return x.getAttribute('data-f')===act});if(el)el.focus({preventScroll:true})}
 }
+// メールソフトの検索欄に貼る文字。docomo.ne.jp など個人も使うドメインは、範囲が広がりすぎないようにする
+function searchWord(it){
+  var e=it.emails[0]||'',eh=e.split('@')[1]||'';
+  if(!it.domain)return e||it.name;
+  if(!FREE.has(it.domain))return it.domain;
+  return e?(FREE.has(eh)?e:eh):it.domain;
+}
+// 部分一致で巻き込まれる別サイト（例：x.com で検索すると netflix.com も出る）
+function alsoHits(w,it){
+  w=w.toLowerCase();var out='';
+  var check=function(a){var h=a.split('@').pop();if(a.indexOf(w)>=0&&a!==w&&h!==w&&!h.endsWith('.'+w)){out=a;return true}return false};
+  items.some(function(o){return o!==it&&(check(o.domain)||o.emails.some(check))})||Array.from(found.addrs.keys()).some(check);
+  return out;
+}
+async function copyWord(it){
+  var w=searchWord(it);
+  if(!await copy(w)){toast('コピーできませんでした');return}
+  var x=alsoHits(w,it);
+  toast('「'+w+'」をコピーしました'+(x?'。検索すると「'+x+'」など別の送信元も出るので、消す前に確認してください':''),x?'閉じる':'',x?function(){}:null);
+}
 function card(it){
   var sel=h('select',{class:'p-'+it.priority,'aria-label':it.name+'の優先度','data-f':'p:'+it.id,onchange:function(e){it.priority=e.target.value;touch(it);renderItems()}});sel.append.apply(sel,priOptions(it.priority));
   var seg=h('div',{class:'seg',role:'group','aria-label':it.name+'のステータス'});
@@ -943,7 +964,8 @@ function card(it){
         }}))));
   if(open.has(it.id))det.open=true;
   return h('article',{class:'item p-'+it.priority},
-    h('div',{style:'min-width:0'},h('div',{class:'nm',text:it.name}),h('div',{class:'dm',text:[it.domain!==it.name?it.domain:'',it.count?it.count.toLocaleString()+'件のメール':''].filter(Boolean).join('　')})),
+    h('div',{style:'min-width:0'},h('div',{class:'nm',text:it.name}),h('div',{class:'dm',text:[it.domain!==it.name?it.domain:'',it.count?it.count.toLocaleString()+'件のメール':''].filter(Boolean).join('　')}),
+      h('button',{class:'btn small cp',text:(it.domain?(FREE.has(it.domain)?'送信元':'ドメイン'):it.emails.length?'アドレス':'名前')+'をコピー','aria-label':it.name+'の検索用の文字をコピー','data-f':'cp:'+it.id,onclick:function(){copyWord(it)}})),
     it.status!=='todo'&&h('div',{class:'stamp '+it.status,'aria-hidden':'true'},h('span',{},it.status==='done'?'変更':'退会',h('br'),'済')),
     h('div',{class:'ctl'},seg,sel),det);
 }
